@@ -1,0 +1,54 @@
+---
+- hosts: jenkins_master
+  become: true
+
+  tasks:
+    - name: Install Java
+      apt:
+        name: openjdk-21-jre
+        state: present
+        update_cache: yes
+
+    - name: Create apt keyrings directory
+      file:
+        path: /etc/apt/keyrings
+        state: directory
+        mode: '0755'
+
+    - name: Download Jenkins GPG key
+      get_url:
+        url: https://pkg.jenkins.io/debian-stable/jenkins.io-2026.key
+        dest: /etc/apt/keyrings/jenkins.asc
+        mode: '0644'
+
+    - name: Add Jenkins repository
+      apt_repository:
+        repo: "deb [signed-by=/etc/apt/keyrings/jenkins.asc] https://pkg.jenkins.io/debian-stable binary/"
+        state: present
+
+    - name: Update apt cache
+      apt:
+        update_cache: yes
+
+    - name: Install Jenkins
+      apt:
+        name: jenkins
+        state: present
+
+    - name: Start Jenkins Service
+      service:
+        name: jenkins
+        state: started
+
+    - name: Enable Jenkins Service
+      service:
+        name: jenkins
+        enabled: yes
+
+    - name: Read Jenkins initial admin password
+      shell: cat /var/lib/jenkins/secrets/initialAdminPassword
+      register: initialAdminPassword
+
+    - name: Display Jenkins initial admin password
+      debug:
+        var: initialAdminPassword.stdout
