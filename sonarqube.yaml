@@ -1,0 +1,13 @@
+---
+- hosts: sonarqube
+  become: true
+
+  vars:
+    sonar_version: "25.6.0.109173"
+
+  tasks:
+    - name: Install sonarqube
+      get_url: 
+        url: https://binaries.sonarsource.com/Distribution/sonarqube/sonarqube-{{ sonar_version }}.zip
+        dest: /tmp/sonarqube.zip
+
