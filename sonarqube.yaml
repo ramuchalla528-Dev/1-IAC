@@ -4,27 +4,78 @@
 
   vars:
     sonar_version: "25.6.0.109173"
+    sonar_dir: "/opt/sonarqube"
 
   tasks:
-    - name: Install sonarqube
-      get_url: 
-        url: https://binaries.sonarsource.com/Distribution/sonarqube/sonarqube-{{ sonar_version }}.zip
-        dest: /tmp/sonarqube.zip
-    - name: Install unzip
+
+    - name: Install required packages
       apt:
-        name: unzip
+        name:
+          - unzip
+          - openjdk-21-jdk
         state: present
         update_cache: yes
 
+    - name: Download SonarQube
+      get_url:
+        url: "https://binaries.sonarsource.com/Distribution/sonarqube/sonarqube-{{ sonar_version }}.zip"
+        dest: /tmp/sonarqube.zip
 
-    - name: Extract the Sonarqube packages
+    - name: Extract SonarQube
       unarchive:
         src: /tmp/sonarqube.zip
         dest: /opt
         remote_src: yes
 
-    - name: Rename Sonarqube directory
-      command: mv /opt/sonarqube-{{ sonar_version}} /opt/sonarqube
+    - name: Rename SonarQube directory
+      command: mv /opt/sonarqube-{{ sonar_version }} {{ sonar_dir }}
       args:
-        creates: /opt/sonarqube
+        creates: "{{ sonar_dir }}"
 
+    - name: Create sonar user
+      user:
+        name: sonar
+        system: yes
+        shell: /bin/bash
+        create_home: no
+
+    - name: Change ownership
+      file:
+        path: "{{ sonar_dir }}"
+        owner: sonar
+        group: sonar
+        recurse: yes
+
+    - name: Create SonarQube systemd service file
+      copy:
+        dest: /etc/systemd/system/sonarqube.service
+        force: yes
+        mode: '0644'
+        owner: root
+        group: root
+        content: |
+         [Unit]
+         Description=SonarQube Service
+         After=network.target
+
+         [Service]
+         Type=forking
+         User=sonar
+         Group=sonar
+         ExecStart=/opt/sonarqube/bin/linux-x86-64/sonar.sh start
+         ExecStop=/opt/sonarqube/bin/linux-x86-64/sonar.sh stop
+         Restart=always
+         LimitNOFILE=65536
+ 
+         [Install]
+         WantedBy=multi-user.target
+
+    - name: Reload systemd
+      systemd:
+        daemon_reload: yes
+
+    - name: Enable and start SonarQube service
+      systemd:
+        name: sonarqube
+        enabled: yes
+        state: started
