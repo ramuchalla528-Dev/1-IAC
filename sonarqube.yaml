@@ -23,3 +23,8 @@
         dest: /opt
         remote_src: yes
 
+    - name: Rename Sonarqube directory
+      command: mv /opt/sonarqube-{{ sonar_version}} /opt/sonarqube
+      args:
+        creates: /opt/sonarqube
+
