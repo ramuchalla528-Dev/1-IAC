@@ -10,4 +10,9 @@
       get_url: 
         url: https://binaries.sonarsource.com/Distribution/sonarqube/sonarqube-{{ sonar_version }}.zip
         dest: /tmp/sonarqube.zip
+    - name: Extract the Sonarqube packages
+      unarchive:
+        src: /tmp/sonarqube.zip
+        dest: /opt
+        remote_src: yes
 
