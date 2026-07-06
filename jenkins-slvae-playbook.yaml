@@ -57,3 +57,25 @@
       owner: "{{ user_name }}"
       group: "{{ user_name}}"
       recurse: true
+
+  - name: Update apt package cache
+    apt:
+     update_cache: yes
+  - name: Install Docker
+    apt:
+     name: docker.io
+     state: present
+
+  - name: Add user '{{ user_name }}' to the Docker group
+    ansible.builtin.user:
+      name: "{{ user_name }}"
+      groups: docker
+      append: yes
+  
+  - name: set persmssion to the socket /var/run/docker.sock
+    file:
+      path: /var/run/docker.sock
+      mode: '0777'
+   
+
+    
